@@ -1,0 +1,528 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>JATENG DATA | Portal Statistik Jawa Tengah</title>
+
+    <script>
+        try {
+            if (sessionStorage.getItem("jatengDataIntroSeen") !== "true") {
+                document.documentElement.classList.add("intro-pending");
+            }
+        } catch (error) {
+            console.error("Status intro tidak dapat dibaca dari session storage.", error);
+            document.documentElement.classList.add("intro-pending");
+        }
+    </script>
+
+    <!-- Library peta -->
+    <link rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+    <!-- CSS utama -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+    <a class="skip-link" href="#mainContent">Lewati ke konten</a>
+    <div class="intro-overlay" id="siteIntro" role="dialog" aria-modal="true"
+         aria-labelledby="introTitle" aria-describedby="introDescription" aria-hidden="true">
+        <canvas class="intro-grains" id="introGrains" aria-hidden="true"></canvas>
+        <div class="intro-copy">
+            <p class="intro-kicker">STATISTIK PROVINSI JAWA TENGAH</p>
+            <h1 class="intro-title" id="introTitle">JATENG <span>DATA</span></h1>
+            <p class="intro-description" id="introDescription">Membaca lanskap, pangan, dan kehidupan Jawa Tengah.</p>
+        </div>
+        <button class="intro-skip" id="skipIntro" type="button">
+            Lewati intro <i data-lucide="arrow-right" aria-hidden="true"></i>
+        </button>
+    </div>
+    <header class="site-header">
+        <a class="site-brand" href="#beranda" data-page="beranda" aria-label="Jateng Data, beranda">
+            <span class="brand-mark">JD</span>
+            <span>JATENG <b>DATA</b><small>JAWA TENGAH · BPS</small></span>
+        </a>
+        <button class="menu-toggle" id="menuToggle" type="button"
+                aria-label="Buka navigasi" aria-expanded="false"
+                aria-controls="siteSidebar">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+    </header>
+    <div class="nav-backdrop" id="navBackdrop"></div>
+    <aside class="site-sidebar" id="siteSidebar" aria-hidden="true">
+        <div class="sidebar-head">
+            <div class="sidebar-brand">
+                <span class="brand-mark">JD</span>
+                <span>JATENG DATA<small>JAWA TENGAH · 2025</small></span>
+            </div>
+            <button class="sidebar-close" id="sidebarClose" type="button" aria-label="Tutup navigasi">
+                <i data-lucide="x" aria-hidden="true"></i>
+            </button>
+        </div>
+        <p class="sidebar-kicker">Jelajahi portal</p>
+        <nav class="primary-nav" id="primaryNav" aria-label="Navigasi utama">
+            <a class="nav-link active" href="#beranda" data-page="beranda" aria-current="page"><i data-lucide="house" aria-hidden="true"></i><span>Beranda</span><small>01</small></a>
+            <a class="nav-link" href="#produksi" data-page="produksi"><i data-lucide="wheat" aria-hidden="true"></i><span>Produksi Pertanian</span><small>02</small></a>
+            <a class="nav-link" href="#pangan" data-page="pangan"><i data-lucide="chart-no-axes-column-increasing" aria-hidden="true"></i><span>Harga pangan</span><small>03</small></a>
+            <a class="nav-link" href="#petani" data-page="petani"><i data-lucide="users-round" aria-hidden="true"></i><span>Petani dan Kesejahteraan</span><small>04</small></a>
+            <a class="nav-link" href="#peta" data-page="peta"><i data-lucide="map" aria-hidden="true"></i><span>Peta wilayah</span><small>05</small></a>
+            <a class="nav-link" href="#unduhan" data-page="unduhan"><i data-lucide="download" aria-hidden="true"></i><span>Data dan Unduhan</span><small>06</small></a>
+            <span class="nav-indicator" aria-hidden="true"></span>
+        </nav>
+        <div class="sidebar-foot">
+            <p>Data untuk memahami<br>Jawa Tengah.</p>
+            <small>Sumber: Badan Pusat Statistik</small>
+        </div>
+    </aside>
+    <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+    <div class="refresh-indicator" id="refreshIndicator" role="status" aria-live="polite">
+        <i data-lucide="rotate-cw" aria-hidden="true"></i><span id="refreshMessage">Memuat ulang data...</span>
+    </div>
+
+    <main class="main-content" id="mainContent">
+
+
+
+<!-- ================= BERANDA ================= -->
+<section class="page active" id="beranda">
+    <section class="home-hero-slider" id="homeHeroSlider" aria-label="Cerita pembuka Jateng Data">
+        <article class="hero-slide hero-slide-landscape is-active" data-hero-panel="0" aria-hidden="false">
+            <img class="hero-slide-image" src="assets/images/pertanian.jpg"
+                 alt="Hamparan pertanian Jawa Tengah saat musim panen" fetchpriority="high" draggable="false">
+            <div class="hero-landscape-overlay" aria-hidden="true"></div>
+            <canvas class="hero-grains" id="heroGrains" aria-hidden="true"></canvas>
+            <div class="hero-slide-copy hero-slide-copy-landscape">
+                    <p class="hero-eyebrow">01 · Catatan pertanian / Jawa Tengah</p>
+                    <h1>Lanskap<br><span class="hero-title-emphasis">Pertanian</span></h1>
+                <p>Di antara petak sawah dan musim yang berganti, pangan membentuk kisah Jawa Tengah.</p>
+                <button class="hero-cta hero-cta-light" type="button" data-go="produksi">
+                    Baca cerita panen <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+                </button>
+                <span class="hero-caption">Lanskap pertanian · Jawa Tengah</span>
+            </div>
+        </article>
+        <article class="hero-slide hero-slide-data" data-hero-panel="1" aria-hidden="true" inert>
+            <div class="hero-data-image-wrap">
+                <img class="hero-slide-image" src="assets/images/lawang-sewu-commons.jpg"
+                     alt="Lawang Sewu, landmark bersejarah di Semarang, Jawa Tengah" draggable="false">
+                <div class="hero-image-caption">
+                    <span>Semarang · Lawang Sewu</span>
+                    <small>Foto <a href="https://commons.wikimedia.org/wiki/File:Lawang_sewu_semarang.jpg" target="_blank" rel="noopener noreferrer">Galuhranitiara / Wikimedia Commons</a> ·
+                        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a> · dipotong</small>
+                </div>
+            </div>
+            <div class="hero-data-copy">
+                <p class="hero-eyebrow">02 · Ruang &amp; identitas / Semarang</p>
+                <h2>Identitas<br><span class="hero-title-emphasis">Jawa Tengah</span></h2>
+                <p>Dari landmark kota hingga lanskap pertanian, data membantu membaca wilayah dan kehidupan yang membentuk Jawa Tengah.</p>
+                <button class="hero-cta" type="button" data-go="peta">
+                    Jelajahi data <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+                </button>
+                <span class="hero-index">Data terbaru yang tersedia <b>2025</b></span>
+            </div>
+        </article>
+
+        <nav class="hero-slide-index" aria-label="Pilih slide pembuka">
+            <button type="button" class="is-active" data-hero-slide="0" aria-label="Slide 1: Lanskap Pertanian" aria-current="true">01</button>
+            <span class="hero-index-track" aria-hidden="true"><i></i></span>
+            <button type="button" data-hero-slide="1" aria-label="Slide 2: Identitas Jawa Tengah">02</button>
+        </nav>
+        <div class="hero-slider-controls">
+            <div class="hero-progress" role="progressbar" aria-label="Kemajuan slide pembuka" aria-valuemin="1" aria-valuemax="2" aria-valuenow="1">
+                <span></span>
+            </div>
+            <button type="button" class="hero-arrow" data-hero-direction="-1" aria-label="Slide sebelumnya">
+                <i data-lucide="arrow-left" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="hero-arrow" data-hero-direction="1" aria-label="Slide berikutnya">
+                <i data-lucide="arrow-right" aria-hidden="true"></i>
+            </button>
+        </div>
+    </section>
+
+    <section class="explore-section" aria-labelledby="exploreTitle">
+        <div class="editorial-heading">
+            <p class="section-kicker">Daftar isi · 2025</p>
+            <h2 id="exploreTitle">Baca lanskap<br>pangan kita.</h2>
+        </div>
+        <div class="explore-grid">
+            <a class="explore-item explore-production" href="#produksi" data-page="produksi">
+                <figure><img src="assets/images/toc-jejak-panen.gif" alt="Animasi petani di sawah untuk menu Jejak Panen"></figure>
+                <div class="explore-caption"><span>01 · Produksi</span><h3>Jejak panen</h3><p>Produksi, luas panen, dan produktivitas di 35 kabupaten/kota.</p></div>
+                <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+            </a>
+            <a class="explore-item explore-price" href="#pangan" data-page="pangan">
+                <figure><img src="assets/images/toc-harga-pasar.gif" alt="Animasi suasana pasar untuk menu Harga di Pasar"></figure>
+                <div class="explore-caption"><span>02 · Harga pangan</span><h3>Harga di pasar</h3><p>Perjalanan harga beras mingguan sepanjang 2025.</p></div>
+                <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+            </a>
+            <a class="explore-item explore-farmer" href="#petani" data-page="petani">
+                <figure><img src="assets/images/toc-suara-petani.gif" alt="Animasi petani berbicara untuk menu Suara Petani"></figure>
+                <div class="explore-caption"><span>03 · Kesejahteraan</span><h3>Suara petani</h3><p>Nilai tukar petani dan perubahannya dari bulan ke bulan.</p></div>
+                <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+            </a>
+            <a class="explore-item explore-map" href="#peta" data-page="peta">
+                <figure><img src="assets/images/toc-wilayah-bercerita.gif" alt="Animasi storyboard pertanian Jawa Tengah untuk menu Wilayah Bercerita"></figure>
+                <div class="explore-caption"><span>04 · Ruang</span><h3>Wilayah bercerita</h3><p>Jelajahi data produksi di peta interaktif Jawa Tengah.</p></div>
+                <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+            </a>
+        </div>
+    </section>
+
+    <section class="metrics-section" aria-label="Angka utama Jawa Tengah">
+        <div class="metric-carousel" id="metricCarousel">
+            <article class="metric-card metric-production is-loading" data-metric-card="production">
+                <div class="metric-card-top"><span>Produksi</span><i data-lucide="wheat" aria-hidden="true"></i></div>
+                <p class="metric-label">Produksi tertinggi · 2025</p>
+                <h2 class="metric-region" id="metricProductionRegion">Memuat data...</h2>
+                <p class="metric-number"><span id="metricProductionValue">--</span><small>ton GKG</small></p>
+                <p class="metric-caption">Tertinggi di antara 35 kabupaten/kota</p>
+            </article>
+            <article class="metric-card metric-price is-loading" data-metric-card="price">
+                <div class="metric-card-top"><span>Harga</span><i data-lucide="chart-no-axes-column-increasing" aria-hidden="true"></i></div>
+                <p class="metric-label">Rata-rata harga · Desember 2025</p>
+                <h2 class="metric-region">Beras eceran</h2>
+                <p class="metric-number"><small>Rp</small><span id="metricPriceValue">--</span><small>/kg</small></p>
+                <p class="metric-caption">Rata-rata kutipan mingguan yang tersedia</p>
+            </article>
+            <article class="metric-card metric-farmer is-loading" data-metric-card="ntp">
+                <div class="metric-card-top"><span>Petani</span><i data-lucide="users-round" aria-hidden="true"></i></div>
+                <p class="metric-label">Nilai Tukar Petani · Desember 2025</p>
+                <h2 class="metric-region">Indeks NTP</h2>
+                <p class="metric-number"><span id="metricNtpValue">--</span><small>indeks</small></p>
+                <p class="metric-caption">Garis acuan indeks 100</p>
+            </article>
+        </div>
+        <div class="metric-dots" id="metricDots" aria-label="Pilih angka utama">
+            <button type="button" class="active" aria-label="Tampilkan angka produksi" data-slide="0"></button>
+            <button type="button" aria-label="Tampilkan angka harga" data-slide="1"></button>
+            <button type="button" aria-label="Tampilkan angka petani" data-slide="2"></button>
+        </div>
+    </section>
+
+    <section class="home-map-section" aria-labelledby="homeMapTitle">
+        <div class="section-heading">
+            <div>
+                <h2 id="homeMapTitle">Lanskap pangan menurut wilayah</h2>
+                <p>Data produksi dan luas panen tahun 2025</p>
+            </div>
+            <div class="map-tools">
+                <label for="mapMetricFilter">Tampilkan indikator</label>
+                <select id="mapMetricFilter">
+                    <option value="production">Produksi · ton GKG</option>
+                    <option value="harvest">Luas panen · ha</option>
+                    <option value="productivity">Produktivitas · ku/ha</option>
+                </select>
+                <button class="text-button" type="button" data-go="produksi">Lihat peringkat</button>
+            </div>
+        </div>
+        <div class="map-legend" aria-label="Legenda indikator peta">
+            <span><i class="legend-dot legend-low"></i> Lebih rendah</span>
+            <span><i class="legend-dot legend-mid"></i> Menengah</span>
+            <span><i class="legend-dot legend-high"></i> Lebih tinggi</span>
+        </div>
+        <div id="homeMap" class="map" role="application" aria-label="Peta interaktif kabupaten dan kota di Jawa Tengah"></div>
+        <p class="map-boundary-status" role="status" aria-live="polite">Memuat geometri batas kabupaten/kota...</p>
+        <p class="map-note">
+            Batas wilayah: Badan Informasi Geospasial (BIG), Edisi 2026 Semester 1,
+            melalui <a href="https://github.com/dmxsan/indonesia-admin-boundaries" target="_blank" rel="noopener noreferrer">indonesia-admin-boundaries</a>.
+            Data berstatus indikatif dan bukan referensi hukum; indikator berasal dari CSV BPS 2025.
+        </p>
+        <p class="dataset-status" id="datasetStatus">
+            Memuat data BPS Provinsi Jawa Tengah, periode 2025...
+        </p>
+    </section>
+
+    <section class="home-findings" aria-labelledby="findingsTitle">
+        <h2 id="findingsTitle">Tiga temuan dari data</h2>
+        <article class="story-finding">
+            <div>
+                <h3 id="homeProductionFinding">Memuat temuan produksi padi...</h3>
+                <p class="source-note">Sumber: BPS Provinsi Jawa Tengah, produksi padi 2025. Satuan: ton GKG.</p>
+            </div>
+            <div class="mini-chart"><canvas id="homeProductionChart" aria-label="Grafik mini produksi padi tertinggi"></canvas></div>
+        </article>
+        <article class="story-finding">
+            <div>
+                <h3 id="homePriceFinding">Memuat temuan harga beras...</h3>
+                <p class="source-note">Sumber: BPS Provinsi Jawa Tengah, harga eceran beras 2025. Satuan: rupiah per kilogram.</p>
+            </div>
+            <div class="mini-chart"><canvas id="homePriceChart" aria-label="Grafik mini tren harga beras bulanan"></canvas></div>
+        </article>
+        <article class="story-finding">
+            <div>
+                <h3 id="homeNtpFinding">Memuat temuan nilai tukar petani...</h3>
+                <p class="source-note">Sumber: BPS Provinsi Jawa Tengah, NTP 2025. Satuan: indeks.</p>
+            </div>
+            <div class="mini-chart"><canvas id="homeNtpChart" aria-label="Grafik mini indeks NTP bulanan"></canvas></div>
+        </article>
+    </section>
+
+</section>
+
+        <!-- ================= PANGAN ================= -->
+        <section class="page" id="pangan">
+            <header class="page-banner">
+                <div class="banner-copy">
+                    <p class="section-kicker">02 · Catatan pasar</p>
+                    <h1>Harga beras,<br>kota demi kota.</h1>
+                    <p>Pergerakan harga eceran beras di sembilan kota IHK Jawa Tengah sepanjang 2025.</p>
+                </div>
+                <figure class="banner-visual banner-food">
+                    <img src="assets/images/pangan.png" alt="Ragam bahan pangan yang dipantau harganya">
+                    <figcaption>Harga eceran · Januari—Desember 2025</figcaption>
+                </figure>
+            </header>
+            <div class="page-content">
+                <article class="analysis-section">
+                    <div class="analysis-heading">
+                        <div>
+                            <h2>Rata-rata harga bulanan</h2>
+                            <p>Rupiah per kilogram · Januari–Desember 2025</p>
+                        </div>
+                        <div class="chart-filters">
+                            <label for="priceCityFilter">Kota/kabupaten</label>
+                            <select id="priceCityFilter"><option value="">Semua wilayah</option></select>
+                            <label for="priceQualityFilter">Kualitas/merek</label>
+                            <select id="priceQualityFilter"><option value="">Semua kualitas</option></select>
+                        </div>
+                    </div>
+                    <div class="chart-frame price-chart-frame">
+                        <canvas id="priceChart" role="img" aria-label="Grafik rata-rata harga beras bulanan pada 2025"></canvas>
+                    </div>
+                    <p class="interpretation" id="priceInsight">Memuat rangkuman harga beras...</p>
+                    <p class="filter-status" id="priceFilterStatus" aria-live="polite">Memuat pilihan wilayah dan kualitas...</p>
+                    <p class="source-note">
+                        Sumber: BPS Provinsi Jawa Tengah, perkembangan mingguan harga eceran beras.
+                        Nilai grafik adalah rata-rata sederhana kutipan mingguan valid lintas wilayah dan kualitas.
+                        Rata-rata bulanan resmi September kosong di CSV; September dihitung dari kutipan mingguan yang tersedia.
+                    </p>
+                </article>
+            </div>
+        </section>
+
+        <!-- ================= PRODUKSI ================= -->
+        <section class="page" id="produksi">
+            <header class="page-banner">
+                <div class="banner-copy">
+                    <p class="section-kicker">01 · Catatan panen</p>
+                    <h1>Panen membentuk<br>lanskap.</h1>
+                    <p>Produksi, luas panen, dan produktivitas di 35 kabupaten/kota Jawa Tengah.</p>
+                    <p class="banner-period">TAHUN PENGAMATAN <b>2025</b></p>
+                </div>
+                <figure class="banner-visual banner-harvest">
+                    <img src="assets/images/pertanian.jpg" alt="Petani memanen padi di lahan pertanian">
+                    <img class="banner-foreground banner-paddy" src="assets/images/padi.png" alt="" aria-hidden="true">
+                    <figcaption>Musim panen · Jawa Tengah</figcaption>
+                </figure>
+            </header>
+            <div class="page-content">
+                <p class="period-note">Berkas produksi yang tersedia mencakup tahun 2025; perbandingan antar-tahun tidak ditampilkan karena seri tahun lain tidak tersedia.</p>
+                <article class="analysis-section">
+                    <div class="analysis-heading">
+                        <div>
+                            <h2>Peringkat produksi menurut kabupaten/kota</h2>
+                            <p>Gabah kering giling · ton · tahun 2025</p>
+                        </div>
+                    </div>
+                    <p class="filter-status" id="productionFilterStatus" aria-live="polite">Memuat daftar wilayah...</p>
+                    <div class="chart-frame ranking-chart-frame">
+                        <canvas id="productionChart" role="img" aria-label="Peringkat produksi padi di 35 kabupaten dan kota"></canvas>
+                    </div>
+                    <p class="interpretation" id="productionInsight">Memuat rangkuman produksi padi...</p>
+                </article>
+                <article class="analysis-section">
+                    <div class="analysis-heading">
+                        <div>
+                            <h2>Luas panen dan produksi</h2>
+                            <p>Setiap titik mewakili satu kabupaten/kota · 2025</p>
+                        </div>
+                    </div>
+                    <div class="chart-frame">
+                        <canvas id="relationshipChart" role="img" aria-label="Hubungan luas panen dan produksi padi per kabupaten/kota"></canvas>
+                    </div>
+                    <p class="interpretation" id="relationshipInsight">Memuat hubungan luas panen dan produksi...</p>
+                    <p class="source-note">
+                        Sumber: BPS Provinsi Jawa Tengah, Luas Panen, Produktivitas, dan Produksi Padi Menurut Kabupaten/Kota, 2025.
+                    </p>
+                </article>
+            </div>
+        </section>
+
+        <!-- ================= PETANI ================= -->
+        <section class="page" id="petani">
+            <header class="page-banner page-banner-petani">
+                <div class="banner-copy">
+                    <p class="section-kicker">03 · Catatan kehidupan</p>
+                    <h1>Indeks di balik<br>kerja tani.</h1>
+                    <p>Nilai Tukar Petani merekam perbandingan indeks harga yang diterima dan dibayar petani.</p>
+                    <p class="banner-period">JAWA TENGAH <b>2025</b></p>
+                </div>
+                <figure class="banner-visual banner-petani">
+                    <img src="assets/images/petani.jpg" alt="Petani tersenyum di tengah lahan pertanian">
+                    <img class="banner-foreground banner-farmer" src="assets/images/petani.png" alt="" aria-hidden="true">
+                    <figcaption>Orang-orang di balik pangan</figcaption>
+                </figure>
+            </header>
+            <div class="page-content">
+                <article class="analysis-section">
+                    <div class="analysis-heading">
+                        <div>
+                            <h2>Indeks Nilai Tukar Petani</h2>
+                            <p>Indeks · garis acuan 100 · Januari–Desember 2025</p>
+                        </div>
+                        <div class="chart-filters">
+                            <label for="ntpSeriesFilter">Seri indikator</label>
+                            <select id="ntpSeriesFilter"><option value="6">Indeks NTP</option></select>
+                        </div>
+                    </div>
+                    <div class="chart-frame">
+                        <canvas id="ntpChart" role="img" aria-label="Grafik bulanan NTP Jawa Tengah dengan garis acuan indeks 100"></canvas>
+                    </div>
+                    <p class="interpretation" id="farmerInsight">Memuat rangkuman NTP...</p>
+                    <p class="source-note">
+                        NTP membandingkan indeks harga yang diterima petani dengan indeks harga yang dibayar.
+                        Nilai di atas 100 menunjukkan indeks penerimaan relatif lebih tinggi daripada indeks pengeluaran
+                        dibandingkan tahun dasar; ini bukan jumlah petani atau ukuran langsung pendapatan rumah tangga.
+                        Sumber: BPS Provinsi Jawa Tengah, NTP 2025.
+                    </p>
+                </article>
+            </div>
+        </section>
+
+        <!-- ================= PETA ================= -->
+        <section class="page" id="peta">
+            <header class="page-banner">
+                <div class="banner-copy">
+                    <p class="section-kicker">04 · Atlas data</p>
+                    <h1>Ruang dan<br>hasil panen.</h1>
+                    <p>Jelajahi indikator produksi untuk 35 kabupaten/kota di Jawa Tengah.</p>
+                </div>
+                <figure class="banner-visual banner-peta">
+                    <img src="assets/images/icon.jpg" alt="Hamparan sawah dan hasil panen di Jawa Tengah">
+                    <img class="banner-foreground banner-region" src="assets/images/wilayah.png" alt="" aria-hidden="true">
+                    <figcaption>Titik lokasi bersifat perkiraan</figcaption>
+                </figure>
+            </header>
+            <div class="page-content">
+                <div class="map-legend" aria-label="Legenda indikator peta">
+                    <span><i class="legend-dot legend-low"></i> Lebih rendah</span>
+                    <span><i class="legend-dot legend-mid"></i> Menengah</span>
+                    <span><i class="legend-dot legend-high"></i> Lebih tinggi</span>
+                </div>
+                <div class="map-tools map-tools-page">
+                    <label for="mapMetricFilterFull">Tampilkan indikator</label>
+                    <select id="mapMetricFilterFull">
+                        <option value="production">Produksi · ton GKG</option>
+                        <option value="harvest">Luas panen · ha</option>
+                        <option value="productivity">Produktivitas · ku/ha</option>
+                    </select>
+                </div>
+                <div id="fullMap" class="map full-map"></div>
+                <p class="map-boundary-status" role="status" aria-live="polite">Memuat geometri batas kabupaten/kota...</p>
+                <p class="map-note">
+                    Batas wilayah: Badan Informasi Geospasial (BIG), Edisi 2026 Semester 1,
+                    melalui <a href="https://github.com/dmxsan/indonesia-admin-boundaries" target="_blank" rel="noopener noreferrer">indonesia-admin-boundaries</a>.
+                    Data berstatus indikatif dan bukan referensi hukum; indikator berasal dari CSV BPS 2025.
+                </p>
+            </div>
+        </section>
+
+        <!-- ================= UNDUHAN ================= -->
+        <section class="page" id="unduhan">
+            <header class="page-banner">
+                <div class="banner-copy">
+                    <p class="section-kicker">05 · Arsip terbuka</p>
+                    <h1>Data untuk<br>dibawa pulang.</h1>
+                    <p>Unduh berkas sumber yang digunakan dalam cerita dan visualisasi portal ini.</p>
+                </div>
+                <div class="archive-note"><span>Sumber utama</span><strong>Badan Pusat Statistik<br>Provinsi Jawa Tengah</strong></div>
+            </header>
+            <div class="page-content">
+                <ul class="download-list">
+                    <li>
+                        <div><h2>Produksi padi 2025</h2><p>Luas panen, produktivitas, dan produksi untuk 35 kabupaten/kota.</p></div>
+                        <a download href="data/Luas%20Panen,%20Produktivitas,%20dan%20Produksi%20Padi%20Menurut%20Kabupaten_Kota%20di%20Provinsi%20Jawa%20Tengah,%202025.csv">Unduh CSV</a>
+                    </li>
+                    <li>
+                        <div><h2>Harga eceran beras 2025</h2><p>Harga mingguan untuk sembilan kota IHK dan beberapa kualitas/merek.</p></div>
+                        <a download href="data/Perkembangan%20Mingguan%20Harga%20Eceran%20Beras%20di%20Sembilan%20Kabupaten_Kota%20IHK%20Provinsi%20Jawa%20Tengah,%202025.csv">Unduh CSV</a>
+                    </li>
+                    <li>
+                        <div><h2>Nilai Tukar Petani 2025</h2><p>Indeks bulanan provinsi dan lima subsektor.</p></div>
+                        <a download href="data/Nilai%20Tukar%20Petani%20(NTP)%20di%20Provinsi%20Jawa%20Tengah,%202025.csv">Unduh CSV</a>
+                    </li>
+                    <li>
+                        <div><h2>IHK dan inflasi 2026</h2><p>Nilai tersedia hingga November; Desember belum terisi pada file.</p></div>
+                        <a download href="data/IHK%20dan%20Inflasi%209%20Kota%20di%20Jawa%20Tengah%20(2022=100),%202026.csv">Unduh CSV</a>
+                    </li>
+                    <li>
+                        <div><h2>Inflasi strategis 2026</h2><p>Nilai tersedia hingga November; Desember belum terisi pada file.</p></div>
+                        <a download href="data/%5BIndikator%20Strategis%5D%20Inflasi%209%20Kota%20di%20Provinsi%20Jawa%20Tengah%20(2022=100),%202026.csv">Unduh CSV</a>
+                    </li>
+                </ul>
+            </div>
+        </section>
+
+
+        <!-- FOOTER -->
+        <footer class="footer">
+            <strong>JATENG DATA</strong>
+            <p>Dari Sawah ke Meja Makan · Data pertanian dan pangan Jawa Tengah</p>
+            <small>Sumber data: BPS Provinsi Jawa Tengah. Periode mengikuti masing-masing berkas sumber.</small>
+        </footer>
+
+    </main>
+
+    <div class="sheet-backdrop" id="sheetBackdrop"></div>
+    <section class="map-sheet" id="mapSheet" role="dialog" aria-modal="true" aria-labelledby="mapSheetTitle" aria-hidden="true">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="sheet-heading">
+            <div>
+                <p class="sheet-eyebrow">RINCIAN WILAYAH · 2025</p>
+                <h2 id="mapSheetTitle">Wilayah</h2>
+            </div>
+            <button class="sheet-close" id="closeMapSheet" type="button" aria-label="Tutup rincian wilayah">
+                <i data-lucide="x" aria-hidden="true"></i>
+            </button>
+        </div>
+        <div id="mapSheetDetails"></div>
+    </section>
+
+    <div class="fab-wrap">
+        <div class="fab-menu" id="fabMenu" hidden>
+            <p>Filter wilayah produksi</p>
+            <label for="regionFilter">Kabupaten/kota</label>
+            <select id="regionFilter">
+                <option value="">Semua wilayah</option>
+            </select>
+            <p class="fab-menu-topics">Jelajahi topik</p>
+            <button type="button" data-page="produksi"><i data-lucide="wheat" aria-hidden="true"></i> Produksi</button>
+            <button type="button" data-page="pangan"><i data-lucide="chart-no-axes-column-increasing" aria-hidden="true"></i> Harga</button>
+            <button type="button" data-page="petani"><i data-lucide="users-round" aria-hidden="true"></i> Petani</button>
+            <button type="button" data-page="peta"><i data-lucide="map" aria-hidden="true"></i> Peta</button>
+            <a href="#unduhan" data-page="unduhan"><i data-lucide="download" aria-hidden="true"></i> Unduh data</a>
+        </div>
+        <button class="fab-button" id="fabToggle" type="button" aria-label="Buka filter topik dan unduhan" aria-expanded="false" aria-controls="fabMenu">
+            <i data-lucide="sliders-horizontal" aria-hidden="true"></i>
+        </button>
+    </div>
+
+    <!-- LIBRARY JAVASCRIPT -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- FILE JAVASCRIPT PROYEK -->
+    <script src="js/map.js"></script>
+    <script src="js/charts.js"></script>
+    <script src="js/app.js"></script>
+
+</body>
+</html>
